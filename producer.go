@@ -6,7 +6,8 @@ import (
 	"os"
 )
 
-func loadRecipient(filePath string) error {
+func loadRecipient(filePath string, ch chan Recipient) error {
+	defer close(ch) // Ensure the channel is closed when the function exits
 	f, err := os.Open(filePath)
 	if err != nil {
 		return err
@@ -22,10 +23,16 @@ func loadRecipient(filePath string) error {
 		return err
 	}
 
+	f.Close()
 	for _, record := range records[1:] {
 		// Basic bounds check to prevent runtime panics if a row is malformed
 		if len(record) >= 2 {
+
 			fmt.Println(record)
+			ch <- Recipient{
+				Name:  record[0],
+				Email: record[1],
+			}
 			// send -> consumer -> channels
 		}
 	}
