@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"html/template"
 	"sync"
 )
 
@@ -25,4 +27,17 @@ func main() {
 		go emailWorker(i, recipientChannel, &wg)
 	}
 	wg.Wait() // Wait for all workers to finish
+}
+
+func executeEmailTemplate(r Recipient) (string, error) {
+	tmpl, err := template.ParseFiles("email.tmpl")
+	if err != nil {
+		return "", err
+	}
+	var buf bytes.Buffer
+	err = tmpl.Execute(&buf, r)
+	if err != nil {
+		return "", err
+	}
+	return buf.String(), nil
 }
