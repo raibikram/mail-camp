@@ -4,14 +4,21 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"os"
 
+	"github.com/joho/godotenv"
 	"github.com/raibikram/mail-camp.git/internal/campaign"
 	"github.com/raibikram/mail-camp.git/internal/contact"
 	"github.com/raibikram/mail-camp.git/internal/database"
 )
 
 func main() {
-	dsn := "host=localhost user=postgres password=postgres dbname=email_camp port=5432 sslmode=disable"
+	_ = godotenv.Load()
+
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		dsn = "host=localhost user=postgres password=postgres dbname=email_camp port=5432 sslmode=disable"
+	}
 	db, err := database.Connect(dsn)
 	if err != nil {
 		log.Fatal(err)

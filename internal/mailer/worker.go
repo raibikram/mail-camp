@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"log"
 	"net/smtp"
+	"os"
 	"sync"
 	"time"
 
@@ -32,8 +33,18 @@ func AddToDLQ(db *gorm.DB, c contact.Contact, errMsg string) {
 
 func EmailWorker(id int, ch chan contact.Contact, wg *sync.WaitGroup, db *gorm.DB, tmpl *template.Template) {
 	defer wg.Done()
-	smtpHost := "localhost"
-	smtpPort := "1025"
+	smtpHost := os.Getenv("SMTP_HOST")
+	if smtpHost == "" {
+		smtpHost = "localhost"
+	}
+	smtpPort := os.Getenv("SMTP_PORT")
+	if smtpPort == "" {
+		smtpPort = "1025"
+	}
+	senderEmail := os.Getenv("SENDER_EMAIL")
+	if senderEmail == "" {
+		senderEmail = "raibikram836@gmail.com"
+	}
 
 	for c := range ch {
 		var buf bytes.Buffer
@@ -44,7 +55,7 @@ func EmailWorker(id int, ch chan contact.Contact, wg *sync.WaitGroup, db *gorm.D
 			continue
 		}
 
-		err = smtp.SendMail(smtpHost+":"+smtpPort, nil, "raibikram836@gmail.com", []string{c.Email}, buf.Bytes())
+		err = smtp.SendMail(smtpHost+":"+smtpPort, nil, senderEmail, []string{c.Email}, buf.Bytes())
 		if err != nil {
 			log.Printf("Worker %d: Error sending email to %s: %v\n", id, c.Email, err)
 			AddToDLQ(db, c, err.Error())

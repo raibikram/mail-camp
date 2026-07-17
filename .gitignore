@@ -1,0 +1,31 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Go workspace file
+go.work
+
+# Ignore docker volumes so they don't get committed to git
+data/
+pgdata/
+
+# SQLite db files (from before the Postgres migration)
+*.db
+dlq.csv
+
+# IDE files
+.idea/
+.vscode/
+
+# Environment variables
+.env
+
