@@ -1,0 +1,20 @@
+### Add a contact
+POST http://localhost:8080/api/contacts
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com"
+}
+
+###
+
+### List all contacts
+GET http://localhost:8080/api/contacts
+
+###
+
+### Send campaign to all contacts
+POST http://localhost:8080/api/campaigns/send
+
+###
