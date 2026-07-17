@@ -4,6 +4,7 @@
 *.dll
 *.so
 *.dylib
+backend/bin/
 
 # Test binary, built with `go test -c`
 *.test
@@ -14,11 +15,12 @@
 # Go workspace file
 go.work
 
-# Ignore docker volumes so they don't get committed to git
+# Docker / local runtime volumes (never commit)
 data/
 pgdata/
+redisdata/
 
-# SQLite db files (from before the Postgres migration)
+# SQLite leftovers
 *.db
 dlq.csv
 
@@ -28,4 +30,5 @@ dlq.csv
 
 # Environment variables
 .env
-
+!.env.example
+!**/.env.example

@@ -12,7 +12,6 @@ env:
   IMAGE_WEB: ${{ github.repository }}/web
 
 jobs:
-  # ── 1. Backend CI ───────────────────────────────────────────────────────────────
   backend-ci:
     name: Go Build & Test
     runs-on: ubuntu-latest
@@ -41,7 +40,6 @@ jobs:
       - name: Test
         run: go test ./... -race -coverprofile=coverage.out
 
-  # ── 2. Frontend CI ──────────────────────────────────────────────────────────────
   web-ci:
     name: Next.js Build & Lint
     runs-on: ubuntu-latest
@@ -74,7 +72,6 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: /api
 
-  # ── 3. Build & Push Docker Images (main branch only) ───────────────────────────
   docker-build:
     name: Docker Build & Push
     runs-on: ubuntu-latest
@@ -121,7 +118,6 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=/api
 
-  # ── 4. Deploy to server (main branch only) ─────────────────────────────────────
   deploy:
     name: Deploy via SSH
     runs-on: ubuntu-latest
@@ -142,16 +138,12 @@ jobs:
             set -e
             cd ${{ secrets.DEPLOY_PATH }}
 
-            # Pull latest images
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_BACKEND }}:${{ github.sha }}
-            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}:${{ github.sha }}
 
-            # Update compose overrides to pin exact SHA
             export BACKEND_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_BACKEND }}:${{ github.sha }}
             export WEB_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}:${{ github.sha }}
 
-            # Restart services with zero-downtime rolling restart
-            docker compose -f deployments/docker-compose.yml pull
-            docker compose -f deployments/docker-compose.yml up -d --remove-orphans
+            # JWT_SECRET and DB/SMTP vars must exist in deployments/.env on the server.
+            docker compose -f deployments/docker-compose.yml --env-file deployments/.env pull backend web
+            docker compose -f deployments/docker-compose.yml --env-file deployments/.env up -d --remove-orphans --no-build
             docker image prune -f

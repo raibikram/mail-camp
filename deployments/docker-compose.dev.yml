@@ -1,5 +1,5 @@
 # Local development infrastructure only.
-# Starts Postgres, Redis, and Mailpit — no app containers.
+# Starts Postgres and Mailpit — run Go API and Next.js on the host.
 #
 # Usage:
 #   docker compose -f deployments/docker-compose.dev.yml up -d
@@ -21,20 +21,6 @@ services:
             - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U postgres"]
-            interval: 5s
-            retries: 5
-
-    redis:
-        image: redis:7-alpine
-        container_name: ec_redis
-        restart: unless-stopped
-        ports:
-            - "6379:6379"
-        volumes:
-            - ../redisdata:/data
-        command: redis-server --appendonly yes
-        healthcheck:
-            test: ["CMD", "redis-cli", "ping"]
             interval: 5s
             retries: 5
 

@@ -10,8 +10,19 @@ import (
 
 // Register wires all application routes to the given ServeMux.
 // All /api/* endpoints are protected by JWT authentication.
-func Register(mux *http.ServeMux, contactHandler *handler.ContactHandler, campaignHandler *handler.CampaignHandler, jwtSecret string) {
+// Health probes and Swagger remain public.
+func Register(
+	mux *http.ServeMux,
+	contactHandler *handler.ContactHandler,
+	campaignHandler *handler.CampaignHandler,
+	healthHandler *handler.HealthHandler,
+	jwtSecret string,
+) {
 	auth := middleware.Auth(jwtSecret)
+
+	// Health probes (public — for orchestrators / Compose)
+	mux.HandleFunc("GET /healthz", healthHandler.Live)
+	mux.HandleFunc("GET /readyz", healthHandler.Ready)
 
 	// Contact routes (protected)
 	mux.Handle("POST /api/contacts", auth(http.HandlerFunc(contactHandler.Create)))

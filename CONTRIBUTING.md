@@ -1,63 +1,35 @@
-# Contributing to Email Camp
+# Contributing
 
-Thanks for your interest in contributing! Here's how to get started.
+## Setup
 
-## Getting Started
+1. Copy env files:
 
-1. **Fork** the repository and clone it locally.
-2. **Install dependencies**: Make sure you have Go 1.22+ and Docker installed.
-3. **Set up environment**:
    ```bash
-   cp .env.example .env
-   docker compose up -d
+   cp backend/.env.example backend/.env
+   # set JWT_SECRET (openssl rand -hex 32)
    ```
-4. **Run the server**:
+
+2. Start local infrastructure:
+
    ```bash
-   go run ./cmd/email-camp/main.go
+   docker compose -f deployments/docker-compose.dev.yml up -d
    ```
 
-## How to Contribute
+3. Run the API (from `backend/`):
 
-### Reporting Bugs
-
-- Check if an issue already exists before opening a new one.
-- Include clear steps to reproduce the bug.
-- Include Go version, OS, and any relevant logs.
-
-### Suggesting Features
-
-- Open an issue with a clear description of the feature and why it would be useful.
-- Discuss the idea before implementing it to avoid wasted effort.
-
-### Submitting a Pull Request
-
-1. Create a new branch from `main`:
    ```bash
-   git checkout -b feat/your-feature-name
+   go run ./cmd/api
    ```
-2. Make your changes, following the existing code style.
-3. Make sure the project compiles with no errors:
+
+4. Run the admin UI (from `web/`):
+
    ```bash
-   go build ./...
+   pnpm install && pnpm dev
    ```
-4. Run any existing tests:
-   ```bash
-   go test ./...
-   ```
-5. Commit your changes with a clear, descriptive message using [Conventional Commits](https://www.conventionalcommits.org/):
-   ```
-   feat: add retry logic for failed deliveries
-   fix: handle empty contacts list gracefully
-   ```
-6. Push your branch and open a Pull Request against `main`.
 
-## Code Style
+## Guidelines
 
-- Follow standard Go idioms and formatting (`go fmt`).
-- Keep functions small and focused.
-- Add comments to exported functions.
-- Prefer `internal/` packages for business logic.
-
-## Need Help?
-
-Open an issue and we'll be happy to help!
+- Keep configuration in **`backend/.env` only** for local API runs.
+- Deploy secrets live in **`deployments/.env`** (never commit).
+- Schema changes belong in Go models + GORM AutoMigrate; do not duplicate DDL in `init.sql`.
+- Prefer small, focused PRs with tests for new business logic.

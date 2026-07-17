@@ -16,9 +16,8 @@ export const contactService = {
   importCSV: async (file: File): Promise<ImportResult> => {
     const formData = new FormData();
     formData.append("file", file);
-    const response = await api.post("/contacts/import", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    // Let the browser set multipart boundary — do not force Content-Type.
+    const response = await api.post("/contacts/import", formData);
     return response.data;
   },
 };

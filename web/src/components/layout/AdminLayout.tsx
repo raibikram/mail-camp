@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Mail, LayoutDashboard, Users, Send } from "lucide-react";
+import { Mail, LayoutDashboard, Users, Send, LogOut } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { getStoredToken } from "@/lib/authToken";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -18,14 +20,17 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 
+const CHROMELESS_ROUTES = ["/login"];
+
 const navItems = [
   { title: "Dashboard", icon: LayoutDashboard, href: "/" },
   { title: "Contacts", icon: Users, href: "/contacts" },
   { title: "Campaigns", icon: Send, href: "/campaigns" },
 ];
 
-export function AppSidebar() {
+function AppSidebar() {
   const pathname = usePathname();
+  const { logout } = useAuth();
 
   return (
     <Sidebar variant="inset">
@@ -44,8 +49,8 @@ export function AppSidebar() {
             <SidebarMenu>
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton 
-                    isActive={pathname === item.href} 
+                  <SidebarMenuButton
+                    isActive={pathname === item.href}
                     tooltip={item.title}
                     render={
                       <Link href={item.href}>
@@ -60,21 +65,63 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Sign out"
+              onClick={logout}
+            >
+              <LogOut />
+              <span>Sign out</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 }
 
-export function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background dark text-foreground">
-        <AppSidebar />
-        <main className="flex-1 overflow-y-auto">
-          <div className="p-8 max-w-6xl mx-auto space-y-8">
-            {children}
-          </div>
-        </main>
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [token] = React.useState(() =>
+    typeof window === "undefined" ? null : getStoredToken()
+  );
+
+  React.useEffect(() => {
+    if (!token) {
+      router.replace("/login");
+    }
+  }, [token, router]);
+
+  if (!token) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground text-sm">
+        Checking session…
       </div>
-    </SidebarProvider>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+export function AdminLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  if (CHROMELESS_ROUTES.includes(pathname)) {
+    return <>{children}</>;
+  }
+
+  return (
+    <AuthGate>
+      <SidebarProvider>
+        <div className="flex min-h-screen w-full bg-background dark text-foreground">
+          <AppSidebar />
+          <main className="flex-1 overflow-y-auto">
+            <div className="p-8 max-w-6xl mx-auto space-y-8">{children}</div>
+          </main>
+        </div>
+      </SidebarProvider>
+    </AuthGate>
   );
 }

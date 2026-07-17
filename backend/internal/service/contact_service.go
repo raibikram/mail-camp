@@ -12,14 +12,27 @@ import (
 
 // ContactService contains business logic for contact operations.
 type ContactService struct {
-	repo *repository.ContactRepository
+	repo repository.ContactStore
 }
 
-func NewContactService(repo *repository.ContactRepository) *ContactService {
+func NewContactService(repo repository.ContactStore) *ContactService {
 	return &ContactService{repo: repo}
 }
 
 func (s *ContactService) Create(c *model.Contact) error {
+	name := strings.TrimSpace(c.Name)
+	email := strings.TrimSpace(c.Email)
+	if name == "" || email == "" {
+		return fmt.Errorf("name and email are required")
+	}
+	if strings.ContainsAny(name, "\r\n") || strings.ContainsAny(email, "\r\n") {
+		return fmt.Errorf("name and email must not contain line breaks")
+	}
+	if !strings.Contains(email, "@") {
+		return fmt.Errorf("invalid email address")
+	}
+	c.Name = name
+	c.Email = email
 	return s.repo.Create(c)
 }
 
@@ -49,6 +62,9 @@ func (s *ContactService) ImportCSV(r io.Reader) (int, error) {
 			continue
 		}
 		if name == "" || email == "" {
+			continue
+		}
+		if strings.ContainsAny(name, "\r\n") || strings.ContainsAny(email, "\r\n") {
 			continue
 		}
 		contacts = append(contacts, model.Contact{Name: name, Email: email})

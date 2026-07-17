@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/raibikram/mail-camp.git/internal/service"
@@ -27,10 +28,20 @@ type CampaignResponse struct {
 // @Tags         campaigns
 // @Produce      json
 // @Success      202  {object}  CampaignResponse
+// @Failure      409  {object}  CampaignResponse
 // @Router       /campaigns/send [post]
 func (h *CampaignHandler) Send(w http.ResponseWriter, r *http.Request) {
-	h.svc.Send()
+	if err := h.svc.Send(); err != nil {
+		if errors.Is(err, service.ErrCampaignInProgress) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusConflict)
+			_ = json.NewEncoder(w).Encode(CampaignResponse{Message: err.Error()})
+			return
+		}
+		http.Error(w, "failed to start campaign", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
-	json.NewEncoder(w).Encode(CampaignResponse{Message: "Campaign started"})
+	_ = json.NewEncoder(w).Encode(CampaignResponse{Message: "Campaign started"})
 }

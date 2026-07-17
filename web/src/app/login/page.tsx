@@ -11,15 +11,38 @@ export default function LoginPage() {
   const [token, setToken] = useState("");
   const [showToken, setShowToken] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token.trim()) {
+    const trimmed = token.trim();
+    if (!trimmed) {
       setError("Please enter your API token.");
       return;
     }
     setError("");
-    login(token.trim());
+    setLoading(true);
+    try {
+      await login(trimmed);
+    } catch (err) {
+      if (err instanceof Error && err.message === "INVALID_JWT_FORMAT") {
+        setError(
+          "Paste the full JWT only (one line). Do not include \"Bearer\" or line breaks. Run: cd backend && go run ./cmd/generate-token"
+        );
+        setLoading(false);
+        return;
+      }
+      const status =
+        typeof err === "object" && err !== null && "response" in err
+          ? (err as { response?: { status?: number } }).response?.status
+          : undefined;
+      setError(
+        status === 401
+          ? "Token rejected by the API. Generate a fresh one from the backend folder (same JWT_SECRET as the running API)."
+          : "Could not reach the server. Is the backend running on port 8085?"
+      );
+      setLoading(false);
+    }
   };
 
   return (
@@ -64,6 +87,13 @@ export default function LoginPage() {
                     type={showToken ? "text" : "password"}
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
+                    onPaste={(e) => {
+                      const pasted = e.clipboardData.getData("text");
+                      if (/\s/.test(pasted.trim()) && pasted.includes("eyJ")) {
+                        e.preventDefault();
+                        setToken(pasted.replace(/\s+/g, ""));
+                      }
+                    }}
                     placeholder="eyJhbGciOiJIUzI1NiIs..."
                     className="w-full rounded-lg border border-input bg-background px-3 py-2 pr-10 text-sm shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
                   />
@@ -85,8 +115,13 @@ export default function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full" size="lg">
-                Access Dashboard
+              <Button
+                type="submit"
+                className="w-full"
+                size="lg"
+                disabled={loading}
+              >
+                {loading ? "Verifying\u2026" : "Access Dashboard"}
               </Button>
             </form>
 

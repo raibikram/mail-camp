@@ -5,6 +5,9 @@ import (
 	"gorm.io/gorm"
 )
 
+// Ensure ContactRepository satisfies ContactStore at compile time.
+var _ ContactStore = (*ContactRepository)(nil)
+
 // ContactRepository handles all database operations for contacts.
 type ContactRepository struct {
 	db *gorm.DB

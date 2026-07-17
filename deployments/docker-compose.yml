@@ -1,5 +1,19 @@
+# Production / full-stack Compose.
+#
+# Local image build (default):
+#   docker compose -f deployments/docker-compose.yml up -d --build
+#
+# CI / GHCR deploy (images pre-built):
+#   export BACKEND_IMAGE=ghcr.io/<org>/<repo>/backend:<sha>
+#   export WEB_IMAGE=ghcr.io/<org>/<repo>/web:<sha>
+#   export JWT_SECRET=...
+#   docker compose -f deployments/docker-compose.yml pull
+#   docker compose -f deployments/docker-compose.yml up -d
+#
+# Optional Mailpit (dev SMTP sink):
+#   docker compose -f deployments/docker-compose.yml --profile mail up -d
+
 services:
-    # ── Database ──────────────────────────────────────────────────────────────────
     postgres:
         image: postgres:15-alpine
         container_name: email_camp_postgres
@@ -18,16 +32,16 @@ services:
         networks:
             - internal
 
-    # ── Mail sink (dev/staging only) ──────────────────────────────────────────────
     mailpit:
+        profiles: ["mail"]
         image: axllent/mailpit
         container_name: email_camp_mailpit
         restart: unless-stopped
         volumes:
             - ../data:/data
         ports:
-            - "8025:8025"   # Web UI
-            - "1025:1025"   # SMTP
+            - "8025:8025"
+            - "1025:1025"
         environment:
             MP_MAX_MESSAGES: 5000
             MP_DATABASE: /data/mailpit.db
@@ -36,23 +50,8 @@ services:
         networks:
             - internal
 
-    # ── Redis cache ───────────────────────────────────────────────────────────────
-    redis:
-        image: redis:7-alpine
-        container_name: email_camp_redis
-        restart: unless-stopped
-        volumes:
-            - ../redisdata:/data
-        command: redis-server --appendonly yes
-        healthcheck:
-            test: ["CMD", "redis-cli", "ping"]
-            interval: 5s
-            retries: 5
-        networks:
-            - internal
-
-    # ── Go backend ────────────────────────────────────────────────────────────────
     backend:
+        image: ${BACKEND_IMAGE:-email-camp-backend:local}
         build:
             context: ../backend
             dockerfile: Dockerfile
@@ -61,32 +60,31 @@ services:
         depends_on:
             postgres:
                 condition: service_healthy
-            redis:
-                condition: service_healthy
         environment:
             DATABASE_URL: "host=postgres user=${POSTGRES_USER:-postgres} password=${POSTGRES_PASSWORD:-postgres} dbname=${POSTGRES_DB:-email_camp} port=5432 sslmode=disable"
-            SMTP_HOST: mailpit
-            SMTP_PORT: "1025"
+            SMTP_HOST: ${SMTP_HOST:-mailpit}
+            SMTP_PORT: ${SMTP_PORT:-1025}
             SENDER_EMAIL: ${SENDER_EMAIL:-noreply@email-camp.io}
             SERVER_ADDR: ":8080"
-            JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-            REDIS_URL: redis://redis:6379
+            JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+            CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+            WORKER_COUNT: ${WORKER_COUNT:-5}
+        # Health probes: GET /healthz and /readyz (scratch image has no shell tools)
         networks:
             - internal
 
-    # ── Next.js frontend ──────────────────────────────────────────────────────────
     web:
+        image: ${WEB_IMAGE:-email-camp-web:local}
         build:
             context: ../web
             dockerfile: Dockerfile
+            args:
+                NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
         container_name: email_camp_web
         restart: unless-stopped
-        environment:
-            NEXT_PUBLIC_API_URL: /api
         networks:
             - internal
 
-    # ── Caddy reverse proxy (TLS + routing) ───────────────────────────────────────
     caddy:
         image: caddy:2-alpine
         container_name: email_camp_caddy
@@ -97,7 +95,7 @@ services:
         ports:
             - "80:80"
             - "443:443"
-            - "443:443/udp"   # HTTP/3
+            - "443:443/udp"
         volumes:
             - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
             - caddy_data:/data

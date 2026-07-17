@@ -9,6 +9,8 @@ import (
 	"github.com/raibikram/mail-camp.git/internal/service"
 )
 
+const maxJSONBody = 1 << 20 // 1 MiB
+
 // ContactHandler handles HTTP requests for the contact resource.
 type ContactHandler struct {
 	svc *service.ContactService
@@ -30,18 +32,20 @@ func NewContactHandler(svc *service.ContactService) *ContactHandler {
 // @Failure      500      {string}  string  "Internal Server Error"
 // @Router       /contacts [post]
 func (h *ContactHandler) Create(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBody)
+
 	var c model.Contact
 	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
 	if err := h.svc.Create(&c); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(c)
+	_ = json.NewEncoder(w).Encode(c)
 }
 
 // List godoc
@@ -55,11 +59,11 @@ func (h *ContactHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *ContactHandler) List(w http.ResponseWriter, r *http.Request) {
 	contacts, err := h.svc.GetAll()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, "failed to list contacts", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(contacts)
+	_ = json.NewEncoder(w).Encode(contacts)
 }
 
 // ImportCSV godoc
@@ -74,7 +78,6 @@ func (h *ContactHandler) List(w http.ResponseWriter, r *http.Request) {
 // @Failure      500   {string}  string  "Internal Server Error"
 // @Router       /contacts/import [post]
 func (h *ContactHandler) ImportCSV(w http.ResponseWriter, r *http.Request) {
-	// Limit to 10MB
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
 		http.Error(w, "file too large", http.StatusBadRequest)
 		return
@@ -94,7 +97,7 @@ func (h *ContactHandler) ImportCSV(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"imported": count,
 		"message":  fmt.Sprintf("Successfully imported %d contacts", count),
 	})

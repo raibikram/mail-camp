@@ -2,33 +2,46 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-
-const TOKEN_KEY = "ec_token";
+import { api } from "@/lib/api";
+import {
+  clearStoredToken,
+  getStoredToken,
+  isLikelyJwt,
+  normalizeAuthToken,
+  setStoredToken,
+} from "@/lib/authToken";
 
 export function useAuth() {
   const router = useRouter();
 
   const login = useCallback(
-    (token: string) => {
-      localStorage.setItem(TOKEN_KEY, token);
+    async (token: string) => {
+      const normalized = normalizeAuthToken(token);
+      if (!isLikelyJwt(normalized)) {
+        throw new Error("INVALID_JWT_FORMAT");
+      }
+
+      clearStoredToken();
+
+      await api.get("/contacts", {
+        headers: { Authorization: `Bearer ${normalized}` },
+        skipAuthRedirect: true,
+        skipStoredAuth: true,
+      });
+      setStoredToken(normalized);
       router.push("/");
     },
     [router]
   );
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
+    clearStoredToken();
     router.push("/login");
   }, [router]);
 
-  const getToken = useCallback((): string | null => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(TOKEN_KEY);
-  }, []);
+  const getToken = useCallback((): string | null => getStoredToken(), []);
 
-  const isAuthenticated = useCallback((): boolean => {
-    return Boolean(getToken());
-  }, [getToken]);
+  const isAuthenticated = useCallback((): boolean => Boolean(getToken()), [getToken]);
 
   return { login, logout, getToken, isAuthenticated };
 }
