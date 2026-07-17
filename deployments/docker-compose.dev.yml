@@ -1,0 +1,54 @@
+# Local development infrastructure only.
+# Starts Postgres, Redis, and Mailpit — no app containers.
+#
+# Usage:
+#   docker compose -f deployments/docker-compose.dev.yml up -d
+#   docker compose -f deployments/docker-compose.dev.yml down
+
+services:
+    postgres:
+        image: postgres:15-alpine
+        container_name: ec_postgres
+        restart: unless-stopped
+        ports:
+            - "5433:5432"
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: email_camp
+        volumes:
+            - ../pgdata:/var/lib/postgresql/data
+            - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres"]
+            interval: 5s
+            retries: 5
+
+    redis:
+        image: redis:7-alpine
+        container_name: ec_redis
+        restart: unless-stopped
+        ports:
+            - "6379:6379"
+        volumes:
+            - ../redisdata:/data
+        command: redis-server --appendonly yes
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            retries: 5
+
+    mailpit:
+        image: axllent/mailpit
+        container_name: ec_mailpit
+        restart: unless-stopped
+        ports:
+            - "8026:8025"   # Web UI  →  http://localhost:8026
+            - "1026:1025"   # SMTP
+        volumes:
+            - ../data:/data
+        environment:
+            MP_MAX_MESSAGES: 5000
+            MP_DATABASE: /data/mailpit.db
+            MP_SMTP_AUTH_ACCEPT_ANY: 1
+            MP_SMTP_AUTH_ALLOW_INSECURE: 1

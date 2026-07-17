@@ -1,0 +1,35 @@
+# Caddy reverse proxy — zero-config automatic HTTPS
+# Replace `yourdomain.com` with your actual domain in production.
+# For local testing use `localhost` (Caddy will use HTTP automatically).
+
+yourdomain.com {
+    # Route API and Swagger to the Go backend
+    handle /api/* {
+        reverse_proxy backend:8080
+    }
+
+    handle /swagger/* {
+        reverse_proxy backend:8080
+    }
+
+    # Everything else goes to the Next.js frontend
+    handle {
+        reverse_proxy web:3000
+    }
+
+    # Security headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    encode gzip
+}
+
+# Mailpit UI — restrict to internal network in production
+# mailpit.yourdomain.com {
+#     reverse_proxy mailpit:8025
+# }
