@@ -5,7 +5,7 @@ definitions:
       message:
         type: string
     type: object
-  contact.Contact:
+  domain.Contact:
     properties:
       created_at:
         type: string
@@ -30,8 +30,7 @@ info:
 paths:
   /campaigns/send:
     post:
-      description: Sends emails to all contacts in the database. The operation runs
-        in the background and returns immediately.
+      description: Sends emails to all contacts. Runs in background and returns immediately.
       produces:
       - application/json
       responses:
@@ -52,7 +51,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/contact.Contact'
+              $ref: '#/definitions/domain.Contact'
             type: array
         "500":
           description: Internal Server Error
@@ -71,14 +70,14 @@ paths:
         name: contact
         required: true
         schema:
-          $ref: '#/definitions/contact.Contact'
+          $ref: '#/definitions/domain.Contact'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/contact.Contact'
+            $ref: '#/definitions/domain.Contact'
         "400":
           description: Bad Request
           schema:

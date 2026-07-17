@@ -1,57 +1,34 @@
 package campaign
 
 import (
-	"html/template"
-	"log"
+	"encoding/json"
 	"net/http"
-	"sync"
-
-	"github.com/raibikram/mail-camp.git/internal/contact"
-	"github.com/raibikram/mail-camp.git/internal/mailer"
-	"gorm.io/gorm"
 )
 
+// Handler handles HTTP requests for campaign operations.
 type Handler struct {
-	db   *gorm.DB
-	tmpl *template.Template
+	svc *Service
 }
 
-func NewHandler(db *gorm.DB, tmpl *template.Template) *Handler {
-	return &Handler{
-		db:   db,
-		tmpl: tmpl,
-	}
+func NewHandler(svc *Service) *Handler {
+	return &Handler{svc: svc}
 }
 
+// CampaignResponse is the response body for campaign endpoints.
 type CampaignResponse struct {
 	Message string `json:"message"`
 }
 
-// SendCampaign godoc
+// Send godoc
 // @Summary      Send email campaign
-// @Description  Sends emails to all contacts in the database. The operation runs in the background and returns immediately.
+// @Description  Sends emails to all contacts. Runs in background and returns immediately.
 // @Tags         campaigns
 // @Produce      json
 // @Success      202  {object}  CampaignResponse
 // @Router       /campaigns/send [post]
-func (h *Handler) SendCampaign(w http.ResponseWriter, r *http.Request) {
-	recipientChannel := make(chan contact.Contact)
-
-	go mailer.LoadContactsFromDB(h.db, recipientChannel)
-
-	var wg sync.WaitGroup
-	workerCount := 5
-	for i := 1; i <= workerCount; i++ {
-		wg.Add(1)
-		go mailer.EmailWorker(i, recipientChannel, &wg, h.db, h.tmpl)
-	}
-
-	go func() {
-		wg.Wait()
-		log.Println("Campaign sending completed.")
-	}()
-
+func (h *Handler) Send(w http.ResponseWriter, r *http.Request) {
+	h.svc.Send()
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
-	w.Write([]byte(`{"message":"Campaign started"}`))
+	json.NewEncoder(w).Encode(CampaignResponse{Message: "Campaign started"})
 }

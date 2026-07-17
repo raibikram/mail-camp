@@ -22,7 +22,7 @@ const docTemplate = `{
     "paths": {
         "/campaigns/send": {
             "post": {
-                "description": "Sends emails to all contacts in the database. The operation runs in the background and returns immediately.",
+                "description": "Sends emails to all contacts. Runs in background and returns immediately.",
                 "produces": [
                     "application/json"
                 ],
@@ -56,7 +56,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/contact.Contact"
+                                "$ref": "#/definitions/domain.Contact"
                             }
                         }
                     },
@@ -87,7 +87,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/contact.Contact"
+                            "$ref": "#/definitions/domain.Contact"
                         }
                     }
                 ],
@@ -95,7 +95,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/contact.Contact"
+                            "$ref": "#/definitions/domain.Contact"
                         }
                     },
                     "400": {
@@ -123,7 +123,7 @@ const docTemplate = `{
                 }
             }
         },
-        "contact.Contact": {
+        "domain.Contact": {
             "type": "object",
             "properties": {
                 "created_at": {

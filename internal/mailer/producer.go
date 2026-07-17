@@ -1,17 +1,17 @@
 package mailer
 
 import (
-	"github.com/raibikram/mail-camp.git/internal/contact"
+	"github.com/raibikram/mail-camp.git/internal/domain"
 	"gorm.io/gorm"
 )
 
-func LoadContactsFromDB(db *gorm.DB, ch chan contact.Contact) error {
+// LoadContactsFromDB streams all contacts from the database into the channel.
+func LoadContactsFromDB(db *gorm.DB, ch chan domain.Contact) error {
 	defer close(ch)
-	var contacts []contact.Contact
+	var contacts []domain.Contact
 	if err := db.Find(&contacts).Error; err != nil {
 		return err
 	}
-
 	for _, c := range contacts {
 		ch <- c
 	}

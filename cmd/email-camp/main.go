@@ -4,13 +4,13 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"os"
 
-	"github.com/joho/godotenv"
 	"github.com/raibikram/mail-camp.git/internal/campaign"
+	"github.com/raibikram/mail-camp.git/internal/config"
 	"github.com/raibikram/mail-camp.git/internal/contact"
 	"github.com/raibikram/mail-camp.git/internal/database"
-	httpSwagger "github.com/swaggo/http-swagger"
+	"github.com/raibikram/mail-camp.git/internal/mailer"
+	"github.com/raibikram/mail-camp.git/router"
 
 	_ "github.com/raibikram/mail-camp.git/docs"
 )
@@ -23,39 +23,45 @@ import (
 // @host           localhost:8080
 // @BasePath       /api
 func main() {
-	_ = godotenv.Load()
+	// 1. Load config
+	cfg := config.Load()
 
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "host=localhost user=postgres password=postgres dbname=email_camp port=5432 sslmode=disable"
-	}
-
-	db, err := database.Connect(dsn)
+	// 2. Connect to database
+	db, err := database.Connect(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("database: failed to connect: %v", err)
 	}
-
 	if err := database.RunMigration(db); err != nil {
-		log.Fatal(err)
+		log.Fatalf("database: migration failed: %v", err)
 	}
 
-	tmpl, err := template.ParseFiles("email.tmpl")
+	// 3. Parse email template
+	tmpl, err := template.ParseFiles("templates/email.tmpl")
 	if err != nil {
-		log.Fatal("Error parsing template:", err)
+		log.Fatalf("template: failed to parse: %v", err)
 	}
 
+	// 4. Build mailer config
+	mailerCfg := mailer.Config{
+		Host:        cfg.SMTPHost,
+		Port:        cfg.SMTPPort,
+		SenderEmail: cfg.SenderEmail,
+	}
+
+	// 5. Wire up dependencies
 	contactRepo := contact.NewRepository(db)
-	contactHandler := contact.NewHandler(contactRepo)
-	campaignHandler := campaign.NewHandler(db, tmpl)
+	contactSvc := contact.NewService(contactRepo)
+	contactHandler := contact.NewHandler(contactSvc)
 
-	http.HandleFunc("POST /api/contacts", contactHandler.Create)
-	http.HandleFunc("GET /api/contacts", contactHandler.List)
-	http.HandleFunc("POST /api/campaigns/send", campaignHandler.SendCampaign)
+	campaignSvc := campaign.NewService(db, tmpl, mailerCfg, cfg.WorkerCount)
+	campaignHandler := campaign.NewHandler(campaignSvc)
 
-	// Swagger UI
-	http.HandleFunc("/swagger/", httpSwagger.WrapHandler)
+	// 6. Register routes
+	mux := http.NewServeMux()
+	router.Register(mux, contactHandler, campaignHandler)
 
-	log.Println("Server starting on :8080")
-	log.Println("Swagger UI available at http://localhost:8080/swagger/index.html")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	// 7. Start server
+	log.Printf("Server running on http://localhost%s", cfg.ServerAddr)
+	log.Printf("Swagger UI: http://localhost%s/swagger/index.html", cfg.ServerAddr)
+	log.Fatal(http.ListenAndServe(cfg.ServerAddr, mux))
 }
