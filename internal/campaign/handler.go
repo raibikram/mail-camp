@@ -23,6 +23,17 @@ func NewHandler(db *gorm.DB, tmpl *template.Template) *Handler {
 	}
 }
 
+type CampaignResponse struct {
+	Message string `json:"message"`
+}
+
+// SendCampaign godoc
+// @Summary      Send email campaign
+// @Description  Sends emails to all contacts in the database. The operation runs in the background and returns immediately.
+// @Tags         campaigns
+// @Produce      json
+// @Success      202  {object}  CampaignResponse
+// @Router       /campaigns/send [post]
 func (h *Handler) SendCampaign(w http.ResponseWriter, r *http.Request) {
 	recipientChannel := make(chan contact.Contact)
 
@@ -40,6 +51,7 @@ func (h *Handler) SendCampaign(w http.ResponseWriter, r *http.Request) {
 		log.Println("Campaign sending completed.")
 	}()
 
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
 	w.Write([]byte(`{"message":"Campaign started"}`))
 }
