@@ -16,7 +16,8 @@ import (
 // Generates a signed JWT using your JWT_SECRET env variable (or .env file).
 // Copy the printed token into the Email Camp login page.
 func main() {
-	_ = godotenv.Load(".env", "../.env")
+	_ = godotenv.Load(".env")
+	_ = godotenv.Load("../.env")
 
 	secret := os.Getenv("JWT_SECRET")
 	if secret == "" {

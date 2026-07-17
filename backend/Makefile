@@ -1,5 +1,5 @@
 BIN_NAME=email-camp
-CMD_PATH=./cmd/email-camp
+CMD_PATH=./cmd/api
 SWAG_ENTRY=$(CMD_PATH)/main.go
 DOCS_DIR=docs
 

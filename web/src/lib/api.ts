@@ -27,7 +27,7 @@ api.interceptors.response.use(
       window.location.href = "/login";
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export interface Contact {
@@ -36,8 +36,6 @@ export interface Contact {
   email: string;
   created_at: string;
 }
-
-
 
 export const campaignService = {
   triggerCampaign: async (): Promise<void> => {
